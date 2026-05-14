@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>寿司注文タイピング</title>
+<style>
+body{margin:0;font-family:"Yu Gothic",sans-serif;background:#fff7ed;color:#3b1f0f;text-align:center}
+.ad-box{position:fixed;top:12px;right:12px;width:300px;min-height:250px;background:#fff;border:2px solid #fb923c;border-radius:16px;padding:8px;z-index:10}
+.game{max-width:900px;margin:auto;padding:40px 20px}
+h1{font-size:40px;color:#dc2626}
+.status{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:20px 0}
+.card{background:#fff;border:2px solid #fdba74;border-radius:16px;padding:12px 20px;min-width:110px;box-shadow:0 5px 0 #fb923c}
+.lane{margin:25px auto;width:min(760px,95%);height:150px;background:#92400e;border:8px solid #451a03;border-radius:80px;overflow:hidden;position:relative}
+.sushi{position:absolute;top:35px;left:-120px;font-size:70px;animation:move 6s linear infinite}
+@keyframes move{from{left:-120px}to{left:100%}}
+.order{font-size:32px;background:#fff;border:3px solid #f97316;border-radius:18px;padding:20px;margin:20px auto;max-width:760px}
+.done{color:#16a34a}.current{background:#fde047;color:#111;padding:0 3px;border-radius:4px}
+input{width:min(760px,90%);padding:18px;font-size:22px;border-radius:14px;border:3px solid #fb923c;text-align:center}
+.message{margin-top:18px;font-size:24px;font-weight:bold;min-height:32px}
+button{margin-top:22px;padding:14px 28px;font-size:18px;border:none;border-radius:999px;background:linear-gradient(135deg,#ef4444,#f97316);color:white;cursor:pointer}
+.pop{animation:pop .35s ease}@keyframes pop{50%{transform:scale(1.25) rotate(-8deg)}}
+@media(max-width:900px){.ad-box{position:static;width:auto;margin:10px}h1{font-size:30px}.order{font-size:24px}}
+</style>
+</head>
+<body>
+
+<div class="ad-box">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8398161859137802" crossorigin="anonymous"></script>
+<!-- チェス -->
+<ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8398161859137802" data-ad-slot="5599163841" data-ad-format="auto" data-full-width-responsive="true"></ins>
+<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+
+<main class="game">
+<h1>寿司注文タイピング</h1>
+<p>200種類の寿司注文から、重複なしで30問出題！</p>
+
+<div class="status">
+<div class="card">スコア<br><strong id="score">0</strong></div>
+<div class="card">コンボ<br><strong id="combo">0</strong></div>
+<div class="card">残り<br><strong id="left">30</strong>問</div>
+<div class="card">完了<br><strong id="clear">0</strong>問</div>
+</div>
+
+<div class="lane"><div id="sushiIcon" class="sushi">🍣</div></div>
+<div id="order" class="order">ゲーム開始ボタンを押してください</div>
+<input id="input" type="text" placeholder="ローマ字で入力" autocomplete="off" disabled>
+<div id="message" class="message"></div>
+<button onclick="startGame()">ゲーム開始 / リスタート</button>
+</main>
+
+<script>
+const allOrders = [
+{jp:"まぐろ",romaji:"maguro",icon:"🍣"},{jp:"中とろ",romaji:"chuutoro",icon:"🍣"},
+{jp:"大とろ",romaji:"ootoro",icon:"🍣"},{jp:"びんちょうまぐろ",romaji:"binchoumaguro",icon:"🍣"},
+{jp:"漬けまぐろ",romaji:"zukemaguro",icon:"🍣"},{jp:"炙りまぐろ",romaji:"aburimaguro",icon:"🔥"},
+{jp:"サーモン",romaji:"sa-mon",icon:"🍣"},{jp:"炙りサーモン",romaji:"aburisa-mon",icon:"🔥"},
+{jp:"とろサーモン",romaji:"torosa-mon",icon:"🍣"},{jp:"オニオンサーモン",romaji:"onionsa-mon",icon:"🧅"},
+{jp:"チーズサーモン",romaji:"chi-zusa-mon",icon:"🧀"},{jp:"アボカドサーモン",romaji:"abokadosa-mon",icon:"🥑"},
+{jp:"えび",romaji:"ebi",icon:"🦐"},{jp:"甘えび",romaji:"amaebi",icon:"🦐"},
+{jp:"赤えび",romaji:"akaebi",icon:"🦐"},{jp:"蒸しえび",romaji:"mushiebi",icon:"🦐"},
+{jp:"えび天",romaji:"ebiten",icon:"🍤"},{jp:"えびアボカド",romaji:"ebiabokado",icon:"🥑"},
+{jp:"いか",romaji:"ika",icon:"🦑"},{jp:"やりいか",romaji:"yariika",icon:"🦑"},
+{jp:"もんごういか",romaji:"mongouika",icon:"🦑"},{jp:"いかげそ",romaji:"ikageso",icon:"🦑"},
+{jp:"たこ",romaji:"tako",icon:"🐙"},{jp:"生たこ",romaji:"namatako",icon:"🐙"},
+{jp:"たこわさ",romaji:"takowasa",icon:"🐙"},{jp:"ほたて",romaji:"hotate",icon:"🐚"},
+{jp:"炙りほたて",romaji:"aburihotate",icon:"🔥"},{jp:"つぶ貝",romaji:"tsubugai",icon:"🐚"},
+{jp:"赤貝",romaji:"akagai",icon:"🐚"},{jp:"ほっき貝",romaji:"hokkigai",icon:"🐚"},
+{jp:"あわび",romaji:"awabi",icon:"🐚"},{jp:"みる貝",romaji:"mirugai",icon:"🐚"},
+{jp:"たい",romaji:"tai",icon:"🐟"},{jp:"真鯛",romaji:"madai",icon:"🐟"},
+{jp:"炙りたい",romaji:"aburitai",icon:"🔥"},{jp:"はまち",romaji:"hamachi",icon:"🐟"},
+{jp:"ぶり",romaji:"buri",icon:"🐟"},{jp:"かんぱち",romaji:"kanpachi",icon:"🐟"},
+{jp:"あじ",romaji:"aji",icon:"🐟"},{jp:"いわし",romaji:"iwashi",icon:"🐟"},
+{jp:"さんま",romaji:"sanma",icon:"🐟"},{jp:"こはだ",romaji:"kohada",icon:"🐟"},
+{jp:"しめさば",romaji:"shimesaba",icon:"🐟"},{jp:"炙りしめさば",romaji:"aburishimesaba",icon:"🔥"},
+{jp:"さば",romaji:"saba",icon:"🐟"},{jp:"にしん",romaji:"nishin",icon:"🐟"},
+{jp:"うなぎ",romaji:"unagi",icon:"🍣"},{jp:"あなご",romaji:"anago",icon:"🍣"},
+{jp:"炙りあなご",romaji:"aburianago",icon:"🔥"},{jp:"煮あなご",romaji:"nianago",icon:"🍣"},
+{jp:"たまご",romaji:"tamago",icon:"🥚"},{jp:"厚焼き玉子",romaji:"atsuyakitamago",icon:"🥚"},
+{jp:"いくら",romaji:"ikura",icon:"🍣"},{jp:"うに",romaji:"uni",icon:"🍣"},
+{jp:"ねぎとろ",romaji:"negitoro",icon:"🍣"},{jp:"まぐろユッケ",romaji:"maguroyukke",icon:"🍣"},
+{jp:"海鮮ユッケ",romaji:"kaisenyukke",icon:"🍣"},{jp:"かにみそ",romaji:"kanimiso",icon:"🦀"},
+{jp:"かに",romaji:"kani",icon:"🦀"},{jp:"ずわいがに",romaji:"zuwaigani",icon:"🦀"},
+{jp:"かにマヨ",romaji:"kanimayo",icon:"🦀"},{jp:"とびこ",romaji:"tobiko",icon:"🍣"},
+{jp:"数の子",romaji:"kazunoko",icon:"🍣"},{jp:"明太子",romaji:"mentaiko",icon:"🍣"},
+{jp:"たらこ",romaji:"tarako",icon:"🍣"},{jp:"白子",romaji:"shirako",icon:"🍣"},
+{jp:"かっぱ巻き",romaji:"kappamaki",icon:"🥒"},{jp:"鉄火巻き",romaji:"tekkamaki",icon:"🍣"},
+{jp:"納豆巻き",romaji:"nattoumaki",icon:"🍣"},{jp:"梅しそ巻き",romaji:"umeshisomaki",icon:"🍣"},
+{jp:"しんこ巻き",romaji:"shinkomaki",icon:"🍣"},{jp:"かんぴょう巻き",romaji:"kanpyoumaki",icon:"🍣"},
+{jp:"ネギトロ巻き",romaji:"negitoromaki",icon:"🍣"},{jp:"サラダ巻き",romaji:"saradamaki",icon:"🥗"},
+{jp:"ツナ巻き",romaji:"tsunamaki",icon:"🍣"},{jp:"いなり",romaji:"inari",icon:"🍙"},
+{jp:"五目いなり",romaji:"gomokuinari",icon:"🍙"},{jp:"わさびなす",romaji:"wasabinasu",icon:"🍆"},
+{jp:"なす漬け",romaji:"nasuzuke",icon:"🍆"},{jp:"アボカド",romaji:"abokado",icon:"🥑"},
+{jp:"コーン軍艦",romaji:"ko-ngunkan",icon:"🌽"},{jp:"ツナマヨ軍艦",romaji:"tsunamayogunkan",icon:"🍣"},
+{jp:"シーフードサラダ",romaji:"shi-fu-dosarada",icon:"🥗"},{jp:"カニカマサラダ",romaji:"kanikamasarada",icon:"🦀"},
+{jp:"納豆軍艦",romaji:"nattougunkan",icon:"🍣"},{jp:"オクラ軍艦",romaji:"okuragunkan",icon:"🍣"},
+{jp:"山かけまぐろ",romaji:"yamakakemaguro",icon:"🍣"},{jp:"とろろ軍艦",romaji:"tororogunkan",icon:"🍣"},
+{jp:"牛カルビ",romaji:"gyuukarubi",icon:"🥩"},{jp:"炙り牛カルビ",romaji:"aburigyuukarubi",icon:"🔥"},
+{jp:"ローストビーフ",romaji:"ro-sutobi-fu",icon:"🥩"},{jp:"生ハム",romaji:"namahamu",icon:"🥩"},
+{jp:"ハンバーグ寿司",romaji:"hanba-guzushi",icon:"🍖"},{jp:"チーズハンバーグ",romaji:"chi-zuhanba-gu",icon:"🧀"},
+{jp:"からあげ軍艦",romaji:"karaagegunkan",icon:"🍗"},{jp:"チキン南蛮",romaji:"chikinnanban",icon:"🍗"},
+{jp:"えびフライ巻き",romaji:"ebifuraimaki",icon:"🍤"},{jp:"天むす風寿司",romaji:"tenmusufuuzushi",icon:"🍤"},
+{jp:"まぐろ三貫",romaji:"magurosankan",icon:"🍣"},{jp:"サーモン三貫",romaji:"sa-monsankan",icon:"🍣"},
+{jp:"えび三貫",romaji:"ebisankan",icon:"🦐"},{jp:"貝三貫",romaji:"kaisankan",icon:"🐚"},
+{jp:"光物三貫",romaji:"hikarimonosankan",icon:"🐟"},{jp:"炙り三貫",romaji:"aburisankan",icon:"🔥"},
+{jp:"人気三貫",romaji:"ninkisankan",icon:"🍣"},{jp:"特選三貫",romaji:"tokusensankan",icon:"🍣"},
+{jp:"まぐろ尽くし",romaji:"magurozukushi",icon:"🍣"},{jp:"サーモン尽くし",romaji:"sa-monzukushi",icon:"🍣"},
+{jp:"海老尽くし",romaji:"ebizukushi",icon:"🦐"},{jp:"貝尽くし",romaji:"kaizukushi",icon:"🐚"},
+{jp:"白身尽くし",romaji:"shiromizukushi",icon:"🐟"},{jp:"軍艦尽くし",romaji:"gunkanzukushi",icon:"🍣"},
+{jp:"巻物尽くし",romaji:"makimonozukushi",icon:"🍣"},{jp:"炙り尽くし",romaji:"aburizukushi",icon:"🔥"},
+{jp:"えんがわ",romaji:"engawa",icon:"🍣"},{jp:"炙りえんがわ",romaji:"aburiengawa",icon:"🔥"},
+{jp:"えんがわ塩だれ",romaji:"engawashiodare",icon:"🍣"},{jp:"サーモンバジル",romaji:"sa-monbajiru",icon:"🌿"},
+{jp:"えびバジル",romaji:"ebibajiru",icon:"🌿"},{jp:"いか明太",romaji:"ikamentai",icon:"🦑"},
+{jp:"サーモン明太",romaji:"sa-monmentai",icon:"🍣"},{jp:"炙りチーズえび",romaji:"aburichi-zuebi",icon:"🧀"},
+{jp:"炙りチーズサーモン",romaji:"aburichi-zusa-mon",icon:"🧀"},{jp:"炙りチーズほたて",romaji:"aburichi-zuhotate",icon:"🧀"},
+{jp:"まぐろ山わさび",romaji:"maguroyamawasabi",icon:"🍣"},{jp:"サーモン山わさび",romaji:"sa-monyamawasabi",icon:"🍣"},
+{jp:"えびマヨ",romaji:"ebimayo",icon:"🦐"},{jp:"たこマヨ",romaji:"takomayo",icon:"🐙"},
+{jp:"いかマヨ",romaji:"ikamayo",icon:"🦑"},{jp:"コーンマヨ",romaji:"ko-nmayo",icon:"🌽"},
+{jp:"焼きサーモン",romaji:"yakisa-mon",icon:"🔥"},{jp:"焼きはらす",romaji:"yakiharasu",icon:"🍣"},
+{jp:"サーモンはらす",romaji:"sa-monharasu",icon:"🍣"},{jp:"炙りはらす",romaji:"aburiharasu",icon:"🔥"},
+{jp:"かつお",romaji:"katsuo",icon:"🐟"},{jp:"戻りがつお",romaji:"modorigatsuo",icon:"🐟"},
+{jp:"炙りかつお",romaji:"aburikatsuo",icon:"🔥"},{jp:"まぐろたたき",romaji:"magurotataki",icon:"🍣"},
+{jp:"かつおたたき",romaji:"katsuotataki",icon:"🐟"},{jp:"ぶりとろ",romaji:"buritoro",icon:"🐟"},
+{jp:"はまちとろ",romaji:"hamachitoro",icon:"🐟"},{jp:"真あじ",romaji:"maaji",icon:"🐟"},
+{jp:"真いわし",romaji:"maiwashi",icon:"🐟"},{jp:"活〆たい",romaji:"ikeshimetai",icon:"🐟"},
+{jp:"活〆はまち",romaji:"ikeshimehamachi",icon:"🐟"},{jp:"活〆かんぱち",romaji:"ikeshimekanpachi",icon:"🐟"},
+{jp:"生しらす",romaji:"namashirasu",icon:"🐟"},{jp:"釜揚げしらす",romaji:"kamaageshirasu",icon:"🐟"},
+{jp:"桜えび",romaji:"sakuraebi",icon:"🦐"},{jp:"白えび",romaji:"shiroebi",icon:"🦐"},
+{jp:"ぼたんえび",romaji:"botanebi",icon:"🦐"},{jp:"車えび",romaji:"kurumaebi",icon:"🦐"},
+{jp:"しゃこ",romaji:"shako",icon:"🦐"},{jp:"牡蠣",romaji:"kaki",icon:"🦪"},
+{jp:"炙り牡蠣",romaji:"aburikaki",icon:"🦪"},{jp:"あん肝",romaji:"ankimo",icon:"🍣"},
+{jp:"ふぐ",romaji:"fugu",icon:"🐡"},{jp:"炙りふぐ",romaji:"aburifugu",icon:"🐡"},
+{jp:"金目鯛",romaji:"kinmedai",icon:"🐟"},{jp:"のどぐろ",romaji:"nodoguro",icon:"🐟"},
+{jp:"炙りのどぐろ",romaji:"aburinodoguro",icon:"🔥"},{jp:"すずき",romaji:"suzuki",icon:"🐟"},
+{jp:"ひらめ",romaji:"hirame",icon:"🐟"},{jp:"かれい",romaji:"karei",icon:"🐟"},
+{jp:"炙りひらめ",romaji:"aburihirame",icon:"🔥"},{jp:"ひらめえんがわ",romaji:"hirameengawa",icon:"🍣"},
+{jp:"めばる",romaji:"mebaru",icon:"🐟"},{jp:"さわら",romaji:"sawara",icon:"🐟"},
+{jp:"炙りさわら",romaji:"aburisawara",icon:"🔥"},{jp:"太刀魚",romaji:"tachiuo",icon:"🐟"},
+{jp:"炙り太刀魚",romaji:"aburitachiuo",icon:"🔥"},{jp:"きす",romaji:"kisu",icon:"🐟"},
+{jp:"穴子一本握り",romaji:"anagoipponnigiri",icon:"🍣"},{jp:"うなぎ一本握り",romaji:"unagiipponnigiri",icon:"🍣"},
+{jp:"特大えび",romaji:"tokudaiebi",icon:"🦐"},{jp:"特大ほたて",romaji:"tokudaihotate",icon:"🐚"},
+{jp:"特大サーモン",romaji:"tokudaisa-mon",icon:"🍣"},{jp:"特大まぐろ",romaji:"tokudaimaguro",icon:"🍣"},
+{jp:"炙り特大えび",romaji:"aburitokudaiebi",icon:"🔥"},{jp:"炙り特大ほたて",romaji:"aburitokudaihotate",icon:"🔥"},
+{jp:"わさび巻き",romaji:"wasabimaki",icon:"🍣"},{jp:"涙巻き",romaji:"namidamaki",icon:"🍣"},
+{jp:"ガリさば",romaji:"garisaba",icon:"🐟"},{jp:"ガリ巻き",romaji:"garimaki",icon:"🍣"},
+{jp:"しそサーモン",romaji:"shisosa-mon",icon:"🌿"},{jp:"しそえび",romaji:"shisoebi",icon:"🌿"},
+{jp:"梅きゅう巻き",romaji:"umekyuumaki",icon:"🥒"},{jp:"明太きゅうり",romaji:"mentaikyuuri",icon:"🥒"},
+{jp:"山ごぼう巻き",romaji:"yamagoboumaki",icon:"🍣"},{jp:"チャンジャ軍艦",romaji:"chanjagunkan",icon:"🍣"},
+{jp:"キムチ軍艦",romaji:"kimuchigunkan",icon:"🌶️"},{jp:"ローストビーフ軍艦",romaji:"ro-sutobi-fugunkan",icon:"🥩"},
+{jp:"生ハムアボカド",romaji:"namahamuabokado",icon:"🥑"},{jp:"チーズ生ハム",romaji:"chi-zunamahamu",icon:"🧀"},
+{jp:"炙りベーコン",romaji:"aburibe-kon",icon:"🥓"},{jp:"ベーコンチーズ",romaji:"be-konchi-zu",icon:"🥓"},
+{jp:"合鴨",romaji:"aigamo",icon:"🦆"},{jp:"炙り合鴨",romaji:"aburiaigamo",icon:"🔥"},
+{jp:"照り焼きチキン",romaji:"teriyakichikin",icon:"🍗"},{jp:"チキンチーズ",romaji:"chikinchi-zu",icon:"🧀"},
+{jp:"ポテサラ軍艦",romaji:"potesaragunkan",icon:"🥔"},{jp:"ハムサラダ軍艦",romaji:"hamusaradagunkan",icon:"🥗"},
+{jp:"たまごマヨ",romaji:"tamagomayo",icon:"🥚"},{jp:"明太マヨ軍艦",romaji:"mentaimayogunkan",icon:"🍣"},
+{jp:"うずら納豆",romaji:"uzuranattou",icon:"🥚"},{jp:"月見ねぎとろ",romaji:"tsukiminegitoro",icon:"🥚"},
+{jp:"月見いくら",romaji:"tsukimiikura",icon:"🥚"},{jp:"月見まぐろ",romaji:"tsukimimaguro",icon:"🥚"},
+{jp:"サーモン親子",romaji:"sa-monoyako",icon:"🍣"},{jp:"海鮮親子",romaji:"kaisenoyako",icon:"🍣"},
+{jp:"北海軍艦",romaji:"hokkaigunkan",icon:"🍣"},{jp:"海鮮軍艦",romaji:"kaisengunkan",icon:"🍣"},
+{jp:"海鮮こぼれ軍艦",romaji:"kaisenkoboregunkan",icon:"🍣"},{jp:"いくらこぼれ軍艦",romaji:"ikurakoboregunkan",icon:"🍣"},
+{jp:"うにいくら",romaji:"uniikura",icon:"🍣"},{jp:"かにいくら",romaji:"kaniikura",icon:"🦀"},
+{jp:"大漁盛り",romaji:"tairyomori",icon:"🍣"},{jp:"豪華盛り",romaji:"goukamori",icon:"🍣"},
+{jp:"おまかせ握り",romaji:"omakasenigiri",icon:"🍣"},{jp:"店長おすすめ",romaji:"tenchouosusume",icon:"🍣"}
+];
+
+const QUESTION_COUNT = 30;
+let questions = [];
+let index = 0;
+let current;
+let score = 0;
+let combo = 0;
+let clearCount = 0;
+
+const orderEl = document.getElementById("order");
+const inputEl = document.getElementById("input");
+const scoreEl = document.getElementById("score");
+const comboEl = document.getElementById("combo");
+const leftEl = document.getElementById("left");
+const clearEl = document.getElementById("clear");
+const messageEl = document.getElementById("message");
+const sushiIcon = document.getElementById("sushiIcon");
+
+function shuffle(array){
+  return [...array].sort(() => Math.random() - 0.5);
+}
+
+function startGame(){
+  questions = shuffle(allOrders).slice(0, QUESTION_COUNT);
+  index = 0;
+  score = 0;
+  combo = 0;
+  clearCount = 0;
+  inputEl.disabled = false;
+  inputEl.value = "";
+  inputEl.focus();
+  messageEl.textContent = "注文スタート！";
+  updateStatus();
+  nextQuestion();
+}
+
+function nextQuestion(){
+  if(index >= QUESTION_COUNT){
+    endGame();
+    return;
+  }
+  current = questions[index];
+  inputEl.value = "";
+  sushiIcon.textContent = current.icon;
+  renderOrder();
+  updateStatus();
+}
+
+function renderOrder(){
+  const typed = inputEl.value;
+  const ans = current.romaji;
+  let html = `<div>${current.icon} ${current.jp}</div><div>`;
+  for(let i=0;i<ans.length;i++){
+    if(i < typed.length){
+      html += typed[i] === ans[i]
+        ? `<span class="done">${ans[i]}</span>`
+        : `<span style="color:#ef4444">${ans[i]}</span>`;
+    }else if(i === typed.length){
+      html += `<span class="current">${ans[i]}</span>`;
+    }else{
+      html += ans[i];
+    }
+  }
+  html += "</div>";
+  orderEl.innerHTML = html;
+}
+
+inputEl.addEventListener("input",()=>{
+  if(!current)return;
+  const typed = inputEl.value;
+  const ans = current.romaji;
+  renderOrder();
+
+  if(!ans.startsWith(typed)){
+    combo = 0;
+    messageEl.textContent = "注文ミス！";
+    updateStatus();
+    return;
+  }
+
+  if(typed === ans){
+    combo++;
+    clearCount++;
+    score += 100 + combo * 20 + ans.length * 5;
+    messageEl.textContent = "へい、お待ち！";
+    sushiIcon.classList.remove("pop");
+    void sushiIcon.offsetWidth;
+    sushiIcon.classList.add("pop");
+    index++;
+    updateStatus();
+    setTimeout(nextQuestion,450);
+  }
+});
+
+function updateStatus(){
+  scoreEl.textContent = score;
+  comboEl.textContent = combo;
+  clearEl.textContent = clearCount;
+  leftEl.textContent = QUESTION_COUNT - clearCount;
+}
+
+function endGame(){
+  inputEl.disabled = true;
+  orderEl.textContent = "全30問終了！";
+  messageEl.textContent = `最終スコア：${score}点`;
+}
+</script>
+</body>
+</html>
